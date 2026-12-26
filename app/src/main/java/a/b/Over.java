@@ -137,8 +137,11 @@ public class Over extends Service {
   }
   Notification.Builder nb=Build.VERSION.SDK_INT>=26?
    new Notification.Builder(this,"z"):new Notification.Builder(this);
-  startForeground(1,nb.setContentTitle("زهايمر كيمنك")
-   .setSmallIcon(android.R.drawable.ic_dialog_info).build());
+    android.app.Notification notif=nb.setContentTitle("زهايمر كيمنك")
+   .setSmallIcon(android.R.drawable.ic_dialog_info).build();
+  if(Build.VERSION.SDK_INT>=29)
+   startForeground(1,notif,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+  else startForeground(1,notif);
   wm=(WindowManager)getSystemService(WINDOW_SERVICE);
   DisplayMetrics dm=new DisplayMetrics();
   wm.getDefaultDisplay().getRealMetrics(dm);
