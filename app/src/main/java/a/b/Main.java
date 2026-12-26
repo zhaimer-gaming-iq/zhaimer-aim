@@ -117,7 +117,7 @@ public class Main extends Activity {
  void joyScreen(){
   FrameLayout f=screen(R.drawable.joy_screen,"فحص جوستك ودوج");
   joyInfo=new TextView(this);
-  joyInfo.setText("حرّك إصبعك هنا: فوك يعني قدام  joyInfo.setTextSize(20);joyInfo.setTextColor(Color.WHITE);
+    joyInfo.setText("حرّك إصبعك هنا");joyInfo.setTextSize(20);joyInfo.setTextColor(Color.WHITE);
   joyInfo.setGravity(Gravity.CENTER);joyInfo.setBackgroundColor(0xAA000000);
   joyInfo.setPadding(20,50,20,50);
   joyInfo.setOnTouchListener((v,e)->{
