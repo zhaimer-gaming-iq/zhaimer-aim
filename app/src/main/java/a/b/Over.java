@@ -69,8 +69,8 @@ public class Over extends Service {
    report.setText(joy?"سوّي دوج يسار يمين وانت تضرب":"ارمي على الهدف");});
   res.setOnClickListener(v->{running=false;showResult();});
   close.setOnClickListener(v->stopSelf());
-  ctrl.addView(minus);ctrl.addView(plus);
-  if(joy){String[] ar={"◀","▶","▲","▼"};int[][] dd={{-25,0},{25,0},{0,-25},{0,25}};
+  if(!joy){ctrl.addView(minus);ctrl.addView(plus);}
+  if(false){String[] ar={"◀","▶","▲","▼"};int[][] dd={{-25,0},{25,0},{0,-25},{0,25}};
    for(int k=0;k<4;k++){Button a=btn(ar[k]);final int q=k;a.setOnClickListener(v->moveFrame(dd[q][0],dd[q][1]));ctrl.addView(a);}}
   ctrl.addView(start);ctrl.addView(res);ctrl.addView(close);
   cp=new WindowManager.LayoutParams(-2,-2,type(),WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
