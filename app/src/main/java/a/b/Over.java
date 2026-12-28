@@ -2,118 +2,170 @@ package a.b;
 import android.app.*;
 import android.content.*;
 import android.graphics.*;
+import android.graphics.drawable.*;
 import android.os.*;
-import android.util.DisplayMetrics;
+import android.util.*;
 import android.view.*;
 import android.widget.*;
 
 public class Over extends Service {
-WindowManager wm;
-String hand="medium";
-View red,green; LinearLayout ctrl; TextView report;
-WindowManager.LayoutParams rp,gp,cp,tp;
-int fx=200,fy=400,fs=300;
+    WindowManager wm;
+    LinearLayout ctrl, row;
+    TextView report;
+    View red, green;
+    WindowManager.LayoutParams rp, gp;
+    int hand = 1;
 
-public IBinder onBind(Intent i){return null;}
-int sw(){DisplayMetrics d=new DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(d);return d.widthPixels;}
-int sh(){DisplayMetrics d=new DisplayMetrics();wm.getDefaultDisplay().getRealMetrics(d);return d.heightPixels;}
-int type(){return Build.VERSION.SDK_INT>=26?WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY:WindowManager.LayoutParams.TYPE_PHONE;}
-Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextSize(16);b.setTextColor(Color.WHITE);
-b.setBackgroundColor(0xCC222222);b.setPadding(16,8,16,8);return b;}
-int sizeNum(){return hand.equals("small")?65:hand.equals("large")?85:75;}
-String sizeText(){return hand.equals("small")?"60 / 65 / 70":hand.equals("large")?"80 / 85 / 90":"60 / 75 / 80";}
-float idealX(){return hand.equals("small")?9f:hand.equals("large")?16f:12f;}
-float idealY(){return hand.equals("small")?83f:hand.equals("large")?77f:80f;}
-void placeRed(){rp.x=fx;rp.y=fy;rp.width=fs;rp.height=fs;
-try{wm.updateViewLayout(red,rp);}catch(Exception e){}red.invalidate();}
-void setHand(String h){hand=h;fs=sizeNum()*4;placeRed();
-report.setText("حط الدائرة الحمرة على مكان جوستكك القديم، وبعدها ابدأ");}
+    public IBinder onBind(Intent i) { return null; }
+    int sw() { DisplayMetrics d = new DisplayMetrics(); wm.getDefaultDisplay().getRealMetrics(d); return d.widthPixels; }
+    int sh() { DisplayMetrics d = new DisplayMetrics(); wm.getDefaultDisplay().getRealMetrics(d); return d.heightPixels; }
+    int dp(int v) { return (int)(v * getResources().getDisplayMetrics().density); }
+    int type() { return Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE; }
+    int sizeFor() { return hand == 0 ? 65 : hand == 1 ? 75 : 85; }
+    int pxFor() { return sizeFor() * 2; }
+    float offX() { return hand == 0 ? 0.09f : hand == 1 ? 0.12f : 0.16f; }
+    float offY() { return hand == 0 ? 0.83f : hand == 1 ? 0.80f : 0.77f; }
 
-public int onStartCommand(Intent i,int f,int id){
-NotificationManager nm=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);
-if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel("z","z",NotificationManager.IMPORTANCE_LOW));
-Notification n=new Notification.Builder(this,Build.VERSION.SDK_INT>=26?"z":null)
-.setContentTitle("زهايمر كيمنك").setContentText("تعديل جوستك").setSmallIcon(android.R.drawable.ic_dialog_info).build();
-startForeground(1,n);
-wm=(WindowManager)getSystemService(WINDOW_SERVICE);
-if(red!=null)return START_STICKY;
-fs=sizeNum()*4;fx=sw()*12/100-fs/2;fy=sh()*80/100-fs/2;
-
-red=new View(this){protected void onDraw(Canvas c){Paint p=new Paint();
-p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(8);p.setColor(Color.RED);
-c.drawCircle(getWidth()/2f,getHeight()/2f,getWidth()/2f-6,p);
-p.setStyle(Paint.Style.FILL);c.drawCircle(getWidth()/2f,getHeight()/2f,10,p);}};
-rp=new WindowManager.LayoutParams(fs,fs,type(),
-WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
-rp.gravity=Gravity.TOP|Gravity.LEFT;rp.x=fx;rp.y=fy;wm.addView(red,rp);
-final float[] t=new float[4];
-red.setOnTouchListener((v,e)->{if(e.getAction()==0){t[0]=e.getRawX();t[1]=e.getRawY();t[2]=fx;t[3]=fy;}
-else if(e.getAction()==2){fx=(int)(t[2]+e.getRawX()-t[0]);fy=(int)(t[3]+e.getRawY()-t[1]);
-fx=Math.max(0,Math.min(sw()-fs,fx));fy=Math.max(0,Math.min(sh()-fs,fy));placeRed();}return true;});
-
-green=new View(this){protected void onDraw(Canvas c){Paint p=new Paint();
-p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(8);p.setColor(Color.GREEN);
-c.drawCircle(getWidth()/2f,getHeight()/2f,getWidth()/2f-6,p);
-p.setStyle(Paint.Style.FILL);c.drawCircle(getWidth()/2f,getHeight()/2f,10,p);}};
-gp=new WindowManager.LayoutParams(fs,fs,type(),
-WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-PixelFormat.TRANSLUCENT);
-gp.gravity=Gravity.TOP|Gravity.LEFT;wm.addView(green,gp);
-green.setVisibility(View.GONE);
-
-ctrl=new LinearLayout(this);ctrl.setOrientation(LinearLayout.HORIZONTAL);
-ctrl.setBackgroundColor(0xAA000000);
-Button bs=btn("صغيرة"),bm=btn("وسط"),bl=btn("كبيرة");
-Button start=btn("ابدأ"),res=btn("النتيجة"),close=btn("×");
-bs.setOnClickListener(v->setHand("small"));
-bm.setOnClickListener(v->setHand("medium"));
-bl.setOnClickListener(v->setHand("large"));
-start.setOnClickListener(v->{red.setVisibility(View.GONE);green.setVisibility(View.GONE);
-report.setText("دودج واضرب عادي، وبعدها دوس النتيجة");});
-res.setOnClickListener(v->showResult());
-close.setOnClickListener(v->stopSelf());
-ctrl.addView(bs);ctrl.addView(bm);ctrl.addView(bl);
-ctrl.addView(start);ctrl.addView(res);ctrl.addView(close);
-cp=new WindowManager.LayoutParams(-2,-2,type(),
-WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);
-cp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;cp.y=10;wm.addView(ctrl,cp);
-
-report=new TextView(this);report.setTextColor(Color.WHITE);report.setTextSize(18);
-report.setBackgroundColor(0xAA000000);report.setPadding(24,14,24,14);
-report.setGravity(Gravity.CENTER);
-report.setText("اختار حجم إيدك، وحط الدائرة الحمرة على مكان جوستكك القديم، وبعدها ابدأ");
-tp=new WindowManager.LayoutParams(-2,-2,type(),
-WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
-PixelFormat.TRANSLUCENT);
-tp.gravity=Gravity.TOP|Gravity.CENTER_HORIZONTAL;tp.y=110;wm.addView(report,tp);
-return START_STICKY;
-}
-
-void showResult(){
-float markX=(fx+fs/2f)/sw()*100f;
-float markY=(fy+fs/2f)/sh()*100f;
-float ix=idealX(),iy=idealY();
-gp.width=fs;gp.height=fs;
-gp.x=(int)(ix/100f*sw())-fs/2;
-gp.y=(int)(iy/100f*sh())-fs/2;
-try{wm.updateViewLayout(green,gp);}catch(Exception e){}
-red.setVisibility(View.VISIBLE);green.setVisibility(View.VISIBLE);
-green.invalidate();
-int px=Math.round(Math.abs(markX-ix)/0.5f);
-int py=Math.round(Math.abs(markY-iy)/0.5f);
-int m=Math.max(px,py);
-String dirX=px==0?"":(ix>markX?"يمين "+px+" ضغطة":"يسار "+px+" ضغطة");
-String dirY=py==0?"":(iy>markY?"جوة "+py+" ضغطة":"فوك "+py+" ضغطة");
-String move=(dirX+" "+dirY).trim();
-if(m==0)report.setText("مضبوط! هذا مكانك الصحيح 🔥\nحجم جوستكك: "+sizeText());
-else report.setText("الحمرة مكانك القديم، والخضرة المكان الرسمي\nحرّك جوستكك "+move+"\nحجم جوستكك: "+sizeText());
-}
-
-public void onDestroy(){
-try{if(red!=null)wm.removeView(red);}catch(Exception e){}
-try{if(green!=null)wm.removeView(green);}catch(Exception e){}
-try{if(ctrl!=null)wm.removeView(ctrl);}catch(Exception e){}
-try{if(report!=null)wm.removeView(report);}catch(Exception e){}
-super.onDestroy();
-}
+    View circle(int color) {
+        View v = new View(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0x22000000);
+        g.setStroke(dp(3), color);
+        v.setBackground(g);
+        return v;
+    }
+    Button btn(String s, int bg, int tc) {
+        Button b = new Button(this);
+        b.setText(s); b.setTextSize(19); b.setTextColor(tc);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(bg); g.setCornerRadius(dp(14));
+        g.setStroke(dp(2), 0xFFFFC400);
+        b.setBackground(g);
+        b.setPadding(dp(26), dp(8), dp(26), dp(8));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.setMargins(dp(6), dp(4), dp(6), dp(4));
+        b.setLayoutParams(p);
+        return b;
+    }
+    void backBtn() {
+        Button back = btn("رجوع", 0xE61A1A1A, 0xFFFFFFFF);
+        back.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Intent i = new Intent(Over.this, Main.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+                stopSelf();
+            }
+        });
+        row.addView(back);
+    }
+    void stageStart() {
+        row.removeAllViews();
+        green.setVisibility(View.GONE);
+        rp.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        int s = pxFor(); rp.width = s; rp.height = s;
+        wm.updateViewLayout(red, rp);
+        report.setText("اسحب الحمرة على مكان جوستكك القديم");
+        Button b = btn("▶ ابدأ", 0xE6FFC400, 0xFF000000);
+        b.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                rp.flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+                wm.updateViewLayout(red, rp);
+                stageResult();
+            }
+        });
+        row.addView(b); backBtn();
+    }
+    void stageResult() {
+        row.removeAllViews();
+        report.setText("دودج واضرب عادي، وبعدها دوس النتيجة");
+        Button b = btn("النتيجة", 0xE61B7A1B, 0xFFFFFFFF);
+        b.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showResult(); }
+        });
+        row.addView(b); backBtn();
+    }
+    void showResult() {
+        int s = pxFor();
+        int gx = (int)(sw() * offX()), gy = (int)(sh() * offY());
+        gp.width = s; gp.height = s;
+        gp.x = gx - s / 2; gp.y = gy - s / 2;
+        wm.updateViewLayout(green, gp);
+        green.setVisibility(View.VISIBLE);
+        int mx = gx - (rp.x + rp.width / 2);
+        int my = gy - (rp.y + rp.height / 2);
+        String dx = mx > 5 ? "يمين " + mx : mx < -5 ? "يسار " + (-mx) : "نفس الخط";
+        String dy = my > 5 ? "جوه " + my : my < -5 ? "فوك " + (-my) : "نفس الارتفاع";
+        report.setText("الخضرة هي المكان الرسمي | حرّك: " + dx + " ، " + dy + " | الحجم: " + sizeFor());
+        row.removeAllViews();
+        Button again = btn("إعادة", 0xE61A1A1A, 0xFFFFFFFF);
+        again.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { stageStart(); }
+        });
+        row.addView(again); backBtn();
+    }
+    public int onStartCommand(Intent i, int f, int id) {
+        if (i != null) hand = i.getIntExtra("hand", 1);
+        if (ctrl != null) { stageStart(); return START_STICKY; }
+        wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+        int s = pxFor();
+        red = circle(0xFFFF0000);
+        rp = new WindowManager.LayoutParams(s, s, type(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        rp.gravity = Gravity.TOP | Gravity.LEFT;
+        rp.x = (int)(sw() * 0.12f) - s / 2;
+        rp.y = (int)(sh() * 0.80f) - s / 2;
+        wm.addView(red, rp);
+        green = circle(0xFF00FF00);
+        gp = new WindowManager.LayoutParams(s, s, type(),
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+            PixelFormat.TRANSLUCENT);
+        gp.gravity = Gravity.TOP | Gravity.LEFT;
+        green.setVisibility(View.GONE);
+        wm.addView(green, gp);
+        red.setOnTouchListener(new View.OnTouchListener() {
+            float dx, dy; int sx, sy;
+            public boolean onTouch(View v, MotionEvent e) {
+                if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                    dx = e.getRawX(); dy = e.getRawY(); sx = rp.x; sy = rp.y;
+                } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                    rp.x = sx + (int)(e.getRawX() - dx);
+                    rp.y = sy + (int)(e.getRawY() - dy);
+                    wm.updateViewLayout(red, rp);
+                }
+                return true;
+            }
+        });
+        ctrl = new LinearLayout(this);
+        ctrl.setOrientation(LinearLayout.VERTICAL);
+        ctrl.setGravity(Gravity.CENTER_HORIZONTAL);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xCC000000); bg.setCornerRadius(dp(18));
+        bg.setStroke(dp(2), 0xFFFFC400);
+        ctrl.setBackground(bg);
+        ctrl.setPadding(dp(12), dp(6), dp(12), dp(6));
+        report = new TextView(this);
+        report.setTextColor(0xFFFFFFFF); report.setTextSize(16);
+        report.setGravity(Gravity.CENTER);
+        row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER);
+        ctrl.addView(report); ctrl.addView(row);
+        WindowManager.LayoutParams cp = new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
+            type(), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
+        cp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        cp.y = dp(8);
+        wm.addView(ctrl, cp);
+        stageStart();
+        return START_STICKY;
+    }
+    public void onDestroy() {
+        if (ctrl != null) wm.removeView(ctrl);
+        if (red != null) wm.removeView(red);
+        if (green != null) wm.removeView(green);
+        ctrl = null;
+        super.onDestroy();
+    }
 }
